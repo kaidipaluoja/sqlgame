@@ -284,7 +284,7 @@ function resetGame() {
     renderStage();
 }
 
-const hideSuggestions = () => {};
+const hideSuggestions = enableAutocomplete($('sql'), $('suggestions'), runSql);
 $('run').addEventListener('click', runSql);
 $('next').addEventListener('click', advance);
 $('clear').addEventListener('click', () => { $('sql').value = ''; hideSuggestions(); $('sql').focus(); });

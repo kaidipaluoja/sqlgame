@@ -7,8 +7,8 @@ const database = {
 
     async load() {
         const [SQLite, response] = await Promise.all([
-            initSqlJs({ locateFile: filename => `vendor/${filename}` }),
-            fetch('andmed.sql')
+            initSqlJs({ locateFile: (filename) => `vendor/${filename}` }),
+            fetch('andmed.sql'),
         ]);
         if (!response.ok) throw new Error('Algandmete laadimine ebaõnnestus.');
         this.SQLite = SQLite;
@@ -26,15 +26,25 @@ const database = {
     },
 
     execute(sql) {
-        const results = this.player.exec(sql);
+        const results = [];
+        for (const statement of this.player.iterateStatements(sql)) {
+            const values = [];
+            while (statement.step()) values.push(statement.get());
+            const columns = statement.getColumnNames();
+            if (columns.length) results.push({ columns, values });
+        }
         return { results, changes: this.player.getRowsModified() };
     },
 
     // Veergude pealkirjad võivad erineda. Võrdleme väärtusi koos kordustega.
     sameRows(actual, expected) {
-        const normalized = result => result.values.map(row => JSON.stringify(row)).sort();
-        return Boolean(actual && expected && actual.columns.length === expected.columns.length
-            && JSON.stringify(normalized(actual)) === JSON.stringify(normalized(expected)));
+        const normalized = (result) => result.values.map((row) => JSON.stringify(row)).sort();
+        return Boolean(
+            actual &&
+            expected &&
+            actual.columns.length === expected.columns.length &&
+            JSON.stringify(normalized(actual)) === JSON.stringify(normalized(expected)),
+        );
     },
 
     matches(result, sql) {
@@ -51,5 +61,5 @@ const database = {
 
     applyReference(sql) {
         this.reference.run(sql);
-    }
+    },
 };

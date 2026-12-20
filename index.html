@@ -1,37 +1,134 @@
 <!doctype html>
 <html lang="et">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Klaasmaja 07 · SQL-mäng</title>
-    <link rel="stylesheet" href="style.css">
-    <script defer src="vendor/sql-wasm.js"></script>
-    <script defer src="engine.js"></script>
-    <script defer src="autocomplete.js"></script>
-    <script defer src="game.js"></script>
-</head>
-<body>
-    <header class="topbar">
-        <div class="brand"><div class="brand-icon" aria-hidden="true">✳</div><div><h1>Klaasmaja <span>07</span></h1><p>Kasvuhoone hädaabipult</p></div></div>
-        <div class="top-actions"><span id="db-status" class="connection">Andmebaas laadib…</span><button id="reset" class="secondary" type="button">↻ Alusta uuesti</button></div>
-    </header>
-    <main>
-        <section class="mission-banner" aria-label="Missiooni ülevaade">
-            <div class="mission-copy"><p class="eyebrow">HÄDAOLUKORD · PÄRAST TORMI</p><h2 id="mission-title">Päästa kõige enam vett vajav kahjustatud ala</h2><p id="mission-description">Torm rikkus kastmissüsteemi. Sul on üks varupump ja piiratud aku. Uuri andmebaasi, vali õige ala ning taasta veevarustus enne taimede närbumist.</p></div>
-            <div class="metrics"><div><span class="metric-label">Aku</span><strong id="energy">6/6</strong><div id="battery" class="battery" aria-hidden="true"></div></div><div><span class="metric-label">Missioon</span><strong id="progress">0/6</strong><div class="progress-track"><div id="progress-bar"></div></div></div></div>
-        </section>
-        <div class="workspace">
-            <section class="left-column">
-                <article class="card map-card"><div class="card-heading"><h2>Kasvuhoone kaart</h2><span id="location" class="small-text">Juhtimiskeskus</span></div><div id="map" class="map" aria-label="Kasvuhoone alad"></div><div class="map-legend"><span><i class="dot normal"></i> Töökorras</span><span><i class="dot danger"></i> Rike</span><span><i class="dot active"></i> Päästetud</span></div></article>
-                <article class="card task-card"><div class="card-heading"><p id="step-number" class="eyebrow">ETAPP 01 / 06</p><span id="step-tag" class="step-tag">DIAGNOSTIKA</span></div><h2 id="task-title">Laadimine</h2><p id="task-text"></p><div id="objective" class="objective"></div><div id="choices" class="choices" hidden></div><button id="next" type="button" class="primary continuation" hidden>Jätka →</button><details id="hint"><summary>Vajan SQL-vihjet</summary><p id="hint-text"></p></details></article>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Klaasmaja 07 · SQL-mäng</title>
+        <link rel="stylesheet" href="style.css" />
+        <script defer src="vendor/sql-wasm.js"></script>
+        <script defer src="engine.js"></script>
+        <script defer src="autocomplete.js"></script>
+        <script defer src="game.js"></script>
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">✳</div>
+                <div>
+                    <h1>Klaasmaja <span>07</span></h1>
+                    <p>Kasvuhoone hädaabipult</p>
+                </div>
+            </div>
+            <div class="top-actions">
+                <span id="db-status" class="connection">Andmebaas laadib…</span
+                ><button id="reset" class="secondary" type="button">↻ Alusta uuesti</button>
+            </div>
+        </header>
+        <main>
+            <section class="mission-banner" aria-label="Missiooni ülevaade">
+                <div class="mission-copy">
+                    <p class="eyebrow">HÄDAOLUKORD · PÄRAST TORMI</p>
+                    <h2 id="mission-title">Päästa kõige enam vett vajav kahjustatud ala</h2>
+                    <p id="mission-description">
+                        Torm rikkus kastmissüsteemi. Sul on üks varupump ja piiratud aku. Uuri andmebaasi,
+                        vali õige ala ning taasta veevarustus enne taimede närbumist.
+                    </p>
+                </div>
+                <div class="metrics">
+                    <div>
+                        <span class="metric-label">Aku</span><strong id="energy">6/6</strong>
+                        <div id="battery" class="battery" aria-hidden="true"></div>
+                    </div>
+                    <div>
+                        <span class="metric-label">Missioon</span><strong id="progress">0/6</strong>
+                        <div class="progress-track"><div id="progress-bar"></div></div>
+                    </div>
+                </div>
             </section>
-            <section class="right-column">
-                <article class="card schema-card"><div class="card-heading"><h2>Vajalikud tabelid</h2><span class="small-text">SQLite</span></div><div id="schema" class="schema-grid"></div><p id="relation" class="relation"></p></article>
-                <article class="card editor-card"><div class="card-heading"><h2>SQL-terminal</h2><span class="small-text">Ctrl + Enter</span></div><label class="sr-only" for="sql">Kirjuta SQL-päring</label><div class="editor-wrap"><textarea id="sql" rows="6" placeholder="Kirjuta siia oma SQL-päring …" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><div id="suggestions" class="suggestions" role="listbox" aria-label="SQL-i täiendused" hidden></div></div><div class="editor-actions"><button id="run" type="button" class="primary" disabled>▶ Käivita SQL</button><button id="clear" type="button" class="secondary">Tühjenda</button><span class="small-text">Tab valib soovituse</span></div></article>
-                <article class="card result-card" aria-live="polite"><div class="card-heading"><h2>Andmebaasi vastus</h2><span id="result-count" class="small-text">Päringut pole tehtud</span></div><div id="feedback" class="feedback neutral">Käivita päring, et näha andmeid ja saada missiooni tagasisidet.</div><div id="results" class="result-tables"></div></article>
+            <div class="workspace">
+                <section class="left-column">
+                    <article class="card map-card">
+                        <div class="card-heading">
+                            <h2>Kasvuhoone kaart</h2>
+                            <span id="location" class="small-text">Juhtimiskeskus</span>
+                        </div>
+                        <div id="map" class="map" aria-label="Kasvuhoone alad"></div>
+                        <div class="map-legend">
+                            <span><i class="dot normal"></i> Töökorras</span
+                            ><span><i class="dot danger"></i> Rike</span
+                            ><span><i class="dot active"></i> Päästetud</span>
+                        </div>
+                    </article>
+                    <article class="card task-card">
+                        <div class="card-heading">
+                            <p id="step-number" class="eyebrow">ETAPP 01 / 06</p>
+                            <span id="step-tag" class="step-tag">DIAGNOSTIKA</span>
+                        </div>
+                        <h2 id="task-title">Laadimine</h2>
+                        <p id="task-text"></p>
+                        <div id="objective" class="objective"></div>
+                        <div id="choices" class="choices" hidden></div>
+                        <button id="next" type="button" class="primary continuation" hidden>Jätka →</button>
+                        <details id="hint">
+                            <summary>Vajan SQL-vihjet</summary>
+                            <p id="hint-text"></p>
+                        </details>
+                    </article>
+                </section>
+                <section class="right-column">
+                    <article class="card schema-card">
+                        <div class="card-heading">
+                            <h2>Vajalikud tabelid</h2>
+                            <span class="small-text">SQLite</span>
+                        </div>
+                        <div id="schema" class="schema-grid"></div>
+                        <p id="relation" class="relation"></p>
+                    </article>
+                    <article class="card editor-card">
+                        <div class="card-heading">
+                            <h2>SQL-terminal</h2>
+                            <span class="small-text">Ctrl + Enter</span>
+                        </div>
+                        <label class="sr-only" for="sql">Kirjuta SQL-päring</label>
+                        <div class="editor-wrap">
+                            <textarea
+                                id="sql"
+                                rows="6"
+                                placeholder="Kirjuta siia oma SQL-päring …"
+                                spellcheck="false"
+                                autocomplete="off"
+                                autocapitalize="off"
+                            ></textarea>
+                            <div
+                                id="suggestions"
+                                class="suggestions"
+                                role="listbox"
+                                aria-label="SQL-i täiendused"
+                                hidden
+                            ></div>
+                        </div>
+                        <div class="editor-actions">
+                            <button id="run" type="button" class="primary" disabled>▶ Käivita SQL</button
+                            ><button id="clear" type="button" class="secondary">Tühjenda</button
+                            ><span class="small-text">Tab valib soovituse</span>
+                        </div>
+                    </article>
+                    <article class="card result-card" aria-live="polite">
+                        <div class="card-heading">
+                            <h2>Andmebaasi vastus</h2>
+                            <span id="result-count" class="small-text">Päringut pole tehtud</span>
+                        </div>
+                        <div id="feedback" class="feedback neutral">
+                            Käivita päring, et näha andmeid ja saada missiooni tagasisidet.
+                        </div>
+                        <div id="results" class="result-tables"></div>
+                    </article>
+                </section>
+            </div>
+            <section class="bottom-bar">
+                <span id="inventory">Varustus: mutrivõti · kaitsekork</span
+                ><span id="event-log">Side loodud. Ootan andurite analüüsi.</span>
             </section>
-        </div>
-        <section class="bottom-bar"><span id="inventory">Varustus: mutrivõti · kaitsekork</span><span id="event-log">Side loodud. Ootan andurite analüüsi.</span></section>
-    </main>
-</body>
+        </main>
+    </body>
 </html>
